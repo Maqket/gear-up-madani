@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gear Up, MADANI! — Industrial Safety PPE Compliance Game</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#090e1a',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            },
+            safety: {
+              yellow: '#facc15',
+              orange: '#f97316',
+              green: '#22c55e',
+              red: '#ef4444',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom industrial aesthetics & animations */
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Hazard caution stripe bar */
+    .hazard-stripe {
+      background: repeating-linear-gradient(
+        -45deg,
+        #facc15,
+        #facc15 12px,
+        #0f172a 12px,
+        #0f172a 24px
+      );
+    }
+
+    .hazard-stripe-subtle {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(250, 204, 21, 0.14),
+        rgba(250, 204, 21, 0.14) 10px,
+        transparent 10px,
+        transparent 20px
+      );
+    }
+
+    /* Industrial grid background */
+    .bg-grid-pattern {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    @keyframes glowGreen {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+      100% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
+    }
+
+    .animate-shake {
+      animation: shake 0.38s ease-in-out;
+    }
+
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .animate-pulse-red {
+      animation: pulseRed 1s infinite;
+    }
+
+    .animate-glow-green {
+      animation: glowGreen 0.55s ease-out;
+    }
+
+    /* Button tactile styling */
+    .btn-industrial {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .btn-industrial:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .btn-industrial:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    /* Custom scrollbar for GDD modal */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Print styling for Game Design Document */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #gdd-printable, #gdd-printable * {
+        visibility: visible;
+      }
+      #gdd-printable {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 20px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-grid-pattern min-h-screen flex flex-col selection:bg-yellow-400 selection:text-slate-900">
+
+  <!-- Top Industrial Hazard Accent Bar -->
+  <div class="hazard-stripe h-2 w-full shrink-0"></div>
+
+  <!-- =========================================================
+       TOP HUD (Visible During Gameplay)
+       ========================================================= -->
+  <header id="game-hud" class="hidden sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-700/80 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: Level & Zone Indicator -->
+      <div class="flex items-center gap-3">
+        <div class="bg-yellow-400 text-slate-950 font-mono font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-lg shadow">
+          LEVEL <span id="hud-level">1</span>/5
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Active Inspection Zone</p>
+          <h2 id="hud-zone" class="text-sm sm:text-base font-extrabold text-white leading-tight">Welding Bay</h2>
+          <p class="text-[11px] text-slate-400 font-medium">OSH Coordinator: <span id="hud-player-name" class="text-yellow-400 font-bold">Inspector</span></p>
+        </div>
+      </div>
+
+      <!-- Center: Countdown Timer & Progress Bar -->
+      <div class="flex-1 min-w-[180px] max-w-xs mx-auto sm:mx-2">
+        <div class="flex items-center justify-between text-xs font-mono font-bold mb-1">
+          <span class="text-slate-400 uppercase tracking-wider">Shift Timer</span>
+          <span id="hud-timer-text" class="text-yellow-400 text-sm">45s</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+          <div id="hud-timer-bar" class="h-full bg-green-500 transition-all duration-300 rounded-full" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Right: Score, Compliance %, Sound Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-center">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Score</div>
+          <div id="hud-score" class="font-mono font-extrabold text-sm sm:text-base text-yellow-400">0</div>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-center">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Compliance</div>
+          <div id="hud-compliance" class="font-mono font-extrabold text-sm sm:text-base text-green-400">100%</div>
+        </div>
+
+        <button id="btn-sound-toggle" type="button" onclick="toggleSound()" title="Toggle Sound Effects"
+          class="btn-industrial bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 p-2.5 rounded-xl flex items-center justify-center">
+          <span id="sound-icon-on">
+            <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+            </svg>
+          </span>
+          <span id="sound-icon-off" class="hidden">
+            <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"></path>
+            </svg>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN CONTAINER
+       ========================================================= -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center">
+
+    <!-- =======================================================
+         SCREEN 1: TITLE & BRIEFING SCREEN
+         ======================================================= -->
+    <section id="screen-title" class="animate-pop max-w-4xl mx-auto w-full">
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden">
+        <!-- Top Banner -->
+        <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 sm:p-10 border-b border-slate-700/80 relative">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <span class="inline-flex items-center gap-2 bg-yellow-400/15 border border-yellow-400/40 text-yellow-300 text-xs font-mono font-bold px-3.5 py-1.5 rounded-full">
+              <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+              EVT648 / 671 / 678 • INDUSTRIAL SAFETY
+            </span>
+            <button type="button" onclick="toggleSound()" class="text-xs font-semibold text-slate-300 hover:text-yellow-400 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-full transition flex items-center gap-1.5">
+              <span>Audio:</span>
+              <span id="title-sound-label" class="font-mono text-yellow-400">ON</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col md:flex-row items-center gap-6">
+            <!-- Emblem SVG -->
+            <div class="shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-800 border-2 border-yellow-400/70 flex items-center justify-center shadow-lg shadow-yellow-400/10">
+              <svg viewBox="0 0 100 100" class="w-20 h-20">
+                <!-- Shield -->
+                <path d="M50 8 L86 22 V48 C86 72 68 86 50 93 C32 86 14 72 14 48 V22 L50 8 Z" fill="#1e293b" stroke="#facc15" stroke-width="4"/>
+                <!-- Safety Helmet inside shield -->
+                <path d="M27 52 C27 36 37 28 50 28 C63 28 73 36 73 52 Z" fill="#facc15"/>
+                <rect x="46" y="25" width="8" height="16" rx="2" fill="#f97316"/>
+                <rect x="22" y="50" width="56" height="7" rx="3.5" fill="#eab308"/>
+                <!-- Checkmark -->
+                <path d="M38 68 L47 76 L64 60" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <div class="text-center md:text-left">
+              <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white">
+                Gear Up, <span class="text-yellow-400">MADANI!</span>
+              </h1>
+              <p class="text-base sm:text-lg text-slate-300 font-medium mt-2">
+                Interactive PPE Compliance for a MADANI Workforce
+              </p>
+              <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                Aligned with Malaysian <span class="text-slate-200 font-semibold">OSHA 1994 (Act 514 / Amendment Act A1648)</span> &amp; <span class="text-slate-200 font-semibold">DOSH–SIRIM</span> PPE Standards
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Briefing Body -->
+        <div class="p-6 sm:p-8 space-y-6">
+          <!-- Storyline Card -->
+          <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-5 flex flex-col sm:flex-row gap-4 items-start">
+            <div class="w-12 h-12 rounded-xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center shrink-0">
+              <svg class="w-7 h-7 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm uppercase tracking-wider font-bold text-orange-400 mb-1">Mission Briefing: OSH Coordinator <span id="briefing-title-name" class="text-yellow-300"></span></h2>
+              <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+                Welcome aboard, <strong id="briefing-player-name" class="text-white">OSH Coordinator</strong>! You have just been appointed as the <strong class="text-yellow-300">OSH Coordinator</strong> at a Malaysian manufacturing plant. Before each shift begins across 4 high-risk industrial zones—and a final Emergency Audit—you must equip workers with the right <strong class="text-green-400">DOSH–SIRIM approved PPE</strong> and reject unsafe, uncertified, or defective gear.
+              </p>
+            </div>
+          </div>
+
+          <!-- Player Name Setup -->
+          <div class="bg-slate-800/80 border border-yellow-400/40 rounded-2xl p-4 sm:p-5">
+            <label for="player-name-input" class="block text-xs uppercase tracking-widest font-bold text-yellow-400 mb-2">
+              Enter Your Name (OSH Coordinator ID)
+            </label>
+            <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+              <input id="player-name-input" type="text" maxlength="24" autocomplete="off"
+                placeholder="Type your name here (e.g., Sarah, Amir, Wei Ming)..."
+                oninput="updatePlayerNamePreview()"
+                onkeydown="if (event.key === 'Enter') startGame();"
+                class="flex-1 bg-slate-900 border border-slate-600 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/30 rounded-xl px-4 py-3 text-sm sm:text-base text-white placeholder-slate-500 outline-none transition" />
+              <span class="text-xs text-slate-400 sm:max-w-[180px] leading-snug">
+                Your name will appear on your HUD &amp; final compliance report.
+              </span>
+            </div>
+          </div>
+
+          <!-- How to Play Grid -->
+          <div>
+            <h3 class="text-xs uppercase tracking-widest font-bold text-slate-400 mb-3">How to Play</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3.5">
+                <div class="text-green-400 font-mono font-extrabold text-sm mb-1">+100 PTS</div>
+                <p class="text-xs text-slate-300">Select the right certified PPE for each zone's hazards.</p>
+              </div>
+              <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3.5">
+                <div class="text-red-400 font-mono font-extrabold text-sm mb-1">-50 PTS</div>
+                <p class="text-xs text-slate-300">Wrong, personal, or defective gear triggers a hazard alert.</p>
+              </div>
+              <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3.5">
+                <div class="text-yellow-400 font-mono font-extrabold text-sm mb-1">BEAT THE CLOCK</div>
+                <p class="text-xs text-slate-300">45s for Zones 1–4; 60s for the Level 5 Emergency Audit.</p>
+              </div>
+              <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3.5">
+                <div class="text-orange-400 font-mono font-extrabold text-sm mb-1">INSPECT TAGS</div>
+                <p class="text-xs text-slate-300">Watch for SIRIM–DOSH labels, frayed straps, and tears!</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+            <button type="button" onclick="startGame()"
+              class="btn-industrial w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-yellow-400 to-orange-500 text-slate-950 font-black text-base sm:text-lg shadow-xl shadow-yellow-500/20 flex items-center justify-center gap-2.5">
+              <span>Start Shift Inspection</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+              </svg>
+            </button>
+
+            <button type="button" onclick="openGDDModal()"
+              class="btn-industrial w-full sm:w-auto px-6 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+              <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              <span>Game Design Document (GDD)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         SCREEN 2: LEVELS 1–4 (PPE LOADOUT & INSPECTION MODE)
+         ======================================================= -->
+    <section id="screen-loadout" class="hidden animate-pop w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT PANEL: Hazard Briefing + Worker Avatar + Equipped Slots -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Zone Hazard Briefing Card -->
+          <div class="bg-slate-900/90 border border-orange-500/40 rounded-2xl p-4 sm:p-5 shadow-lg">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                  </svg>
+                </span>
+                <div>
+                  <div class="text-[10px] font-mono uppercase tracking-widest text-orange-400 font-bold">Zone Hazard Briefing</div>
+                  <h3 id="brief-zone-title" class="text-base sm:text-lg font-extrabold text-white">Welding Bay</h3>
+                </div>
+              </div>
+              <span id="brief-counter" class="font-mono text-xs font-extrabold bg-slate-800 border border-slate-600 text-yellow-400 px-3 py-1.5 rounded-full">
+                0 / 4 Equipped
+              </span>
+            </div>
+            <div id="brief-hazards" class="flex flex-wrap gap-1.5 mt-2">
+              <!-- Hazard pills injected via JS -->
+            </div>
+          </div>
+
+          <!-- Visual Worker Avatar & PPE Slot Indicators -->
+          <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-lg">
+            <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-4">
+              <!-- Dynamic Worker SVG Container -->
+              <div class="w-44 h-56 shrink-0 bg-slate-800/80 border border-slate-700 rounded-2xl p-2 flex items-center justify-center relative overflow-hidden">
+                <div class="absolute inset-0 hazard-stripe-subtle opacity-30"></div>
+                <svg id="worker-avatar-svg" viewBox="0 0 180 230" class="w-full h-full relative z-10">
+                  <!-- Base Worker Silhouette -->
+                  <!-- Legs / Pants -->
+                  <rect x="64" y="138" width="20" height="58" rx="6" fill="#334155"/>
+                  <rect x="96" y="138" width="20" height="58" rx="6" fill="#334155"/>
+                  <!-- Default Shoes -->
+                  <rect x="59" y="192" width="27" height="14" rx="5" fill="#64748b"/>
+                  <rect x="94" y="192" width="27" height="14" rx="5" fill="#64748b"/>
+                  <!-- Torso / Coverall -->
+                  <rect x="56" y="76" width="68" height="68" rx="14" fill="#1d4ed8"/>
+                  <!-- High-vis vest stripes -->
+                  <rect x="56" y="114" width="68" height="6" fill="#facc15" opacity="0.45"/>
+                  <!-- Arms -->
+                  <rect x="34" y="80" width="18" height="54" rx="8" fill="#1d4ed8"/>
+                  <rect x="128" y="80" width="18" height="54" rx="8" fill="#1d4ed8"/>
+                  <!-- Hands (skin) -->
+                  <circle cx="43" cy="139" r="9" fill="#f1c27d"/>
+                  <circle cx="137" cy="139" r="9" fill="#f1c27d"/>
+                  <!-- Neck -->
+                  <rect x="81" y="64" width="18" height="14" fill="#e0ac69"/>
+                  <!-- Head -->
+                  <circle cx="90" cy="46" r="22" fill="#f1c27d"/>
+                  <!-- Hair -->
+                  <path d="M68 42 C68 25 112 25 112 42 C108 33 72 33 68 42 Z" fill="#1e293b"/>
+                  <!-- Eyes -->
+                  <circle cx="82" cy="46" r="2.3" fill="#0f172a"/>
+                  <circle cx="98" cy="46" r="2.3" fill="#0f172a"/>
+                  <!-- Smile -->
+                  <path d="M84 55 Q90 60 96 55" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+
+                  <!-- DYNAMIC PPE OVERLAYS (Toggled by JS) -->
+                  <!-- 1. Head: Hard Hat / Welding Helmet -->
+                  <g id="svg-ppe-head" class="hidden">
+                    <path d="M65 39 C65 18 115 18 115 39 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+                    <rect x="60" y="37" width="60" height="6" rx="3" fill="#eab308"/>
+                    <!-- Chin strap / visor accent -->
+                    <path d="M70 43 Q90 73 110 43" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="4 2"/>
+                  </g>
+
+                  <!-- 2. Eyes / Face: Goggles / Welding Shield / Respirator -->
+                  <g id="svg-ppe-eyes" class="hidden">
+                    <rect x="70" y="39" width="40" height="14" rx="5" fill="#38bdf8" fill-opacity="0.75" stroke="#0284c7" stroke-width="2.5"/>
+                    <line x1="68" y1="46" x2="70" y2="46" stroke="#0f172a" stroke-width="3"/>
+                    <line x1="110" y1="46" x2="112" y2="46" stroke="#0f172a" stroke-width="3"/>
+                  </g>
+
+                  <!-- 3. Hearing: Earmuffs -->
+                  <g id="svg-ppe-hearing" class="hidden">
+                    <path d="M66 44 C66 16 114 16 114 44" fill="none" stroke="#f97316" stroke-width="4"/>
+                    <rect x="60" y="38" width="9" height="18" rx="4" fill="#f97316" stroke="#0f172a" stroke-width="1.5"/>
+                    <rect x="111" y="38" width="9" height="18" rx="4" fill="#f97316" stroke="#0f172a" stroke-width="1.5"/>
+                  </g>
+
+                  <!-- 4. Hands: Protective Gloves -->
+                  <g id="svg-ppe-hands" class="hidden">
+                    <circle cx="43" cy="139" r="11" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+                    <circle cx="137" cy="139" r="11" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+                  </g>
+
+                  <!-- 5. Body: Apron / Full-Body Harness -->
+                  <g id="svg-ppe-body" class="hidden">
+                    <rect x="64" y="84" width="52" height="58" rx="6" fill="#f97316" fill-opacity="0.88" stroke="#c2410c" stroke-width="2"/>
+                    <line x1="66" y1="84" x2="114" y2="140" stroke="#facc15" stroke-width="3.5"/>
+                    <line x1="114" y1="84" x2="66" y2="140" stroke="#facc15" stroke-width="3.5"/>
+                    <circle cx="90" cy="112" r="5" fill="#facc15"/>
+                  </g>
+
+                  <!-- 6. Feet: Steel-Toe / Non-Slip Safety Boots -->
+                  <g id="svg-ppe-feet" class="hidden">
+                    <rect x="57" y="186" width="30" height="21" rx="6" fill="#1e293b" stroke="#facc15" stroke-width="2.5"/>
+                    <rect x="93" y="186" width="30" height="21" rx="6" fill="#1e293b" stroke="#facc15" stroke-width="2.5"/>
+                    <rect x="59" y="202" width="26" height="4" rx="2" fill="#facc15"/>
+                    <rect x="95" y="202" width="26" height="4" rx="2" fill="#facc15"/>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- 6 PPE Slot Status List -->
+              <div class="flex-1 w-full space-y-2">
+                <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold mb-1">Worker PPE Slots</div>
+                <div id="ppe-slot-list" class="grid grid-cols-2 sm:grid-cols-1 gap-2">
+                  <!-- Slot status pills injected via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: Live Feedback Bar + PPE Locker Grid -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Live OSH Feedback Bar -->
+          <div id="feedback-bar" class="bg-slate-900/90 border border-slate-700 rounded-2xl px-4 py-3.5 flex items-center gap-3 min-h-[60px] transition-colors">
+            <span id="feedback-icon" class="w-8 h-8 rounded-full bg-yellow-400/20 text-yellow-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </span>
+            <p id="feedback-text" class="text-xs sm:text-sm text-slate-200 font-medium">
+              Inspect the locker below. Click all 4 required <strong class="text-yellow-400">DOSH–SIRIM approved</strong> PPE items for this zone!
+            </p>
+          </div>
+
+          <!-- PPE Locker Grid -->
+          <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-lg">
+            <div class="flex items-center justify-between mb-3.5">
+              <h3 class="text-xs uppercase tracking-widest font-bold text-slate-400">PPE Equipment Locker — Inspect Labels &amp; Condition</h3>
+              <span class="text-[11px] font-mono text-slate-400">Click to Equip</span>
+            </div>
+
+            <div id="ppe-locker-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Selectable PPE Cards injected via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         SCREEN 3: LEVEL 5 BOSS LEVEL — EMERGENCY SIRIM-DOSH AUDIT
+         ======================================================= -->
+    <section id="screen-boss" class="hidden animate-pop w-full space-y-5">
+      <!-- Boss Briefing Header -->
+      <div class="bg-gradient-to-r from-red-950/80 via-slate-900 to-orange-950/70 border border-red-500/50 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-2 text-xs font-mono font-extrabold text-red-400 uppercase tracking-widest mb-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+              BOSS LEVEL • EMERGENCY SIRIM–DOSH AUDIT
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-white">Spot &amp; Flag All 3 Non-Compliant PPE Violations!</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              Each worker below has 4 equipped PPE items—exactly <strong class="text-yellow-400">1 item per worker</strong> is uncertified, defective, or non-compliant. Click the violation to flag it (<span class="text-green-400 font-mono">+150 pts</span>). Wrong flags deduct <span class="text-red-400 font-mono">-50 pts</span>.
+            </p>
+          </div>
+          <div class="shrink-0 bg-slate-900 border border-yellow-400/50 rounded-xl px-4 py-2.5 text-center">
+            <div class="text-[10px] font-mono uppercase text-slate-400">Violations Flagged</div>
+            <div id="boss-counter" class="text-2xl font-mono font-black text-yellow-400">0 / 3</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boss Feedback Bar -->
+      <div id="boss-feedback-bar" class="bg-slate-900/90 border border-slate-700 rounded-2xl px-4 py-3.5 flex items-center gap-3 min-h-[58px]">
+        <span class="w-8 h-8 rounded-full bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+        </span>
+        <p id="boss-feedback-text" class="text-xs sm:text-sm text-slate-200 font-medium">
+          Audit in progress! Carefully inspect every worker's gear for missing SIRIM–DOSH labels, physical damage, or wrong ratings.
+        </p>
+      </div>
+
+      <!-- 3 Worker Audit Cards -->
+      <div id="boss-workers-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Injected via JS -->
+      </div>
+    </section>
+
+    <!-- =======================================================
+         SCREEN 4: FINAL RESULTS & CERTIFICATE SCREEN
+         ======================================================= -->
+    <section id="screen-results" class="hidden animate-pop max-w-5xl mx-auto w-full">
+      <div class="bg-slate-900/95 border border-slate-700 rounded-3xl shadow-2xl overflow-hidden">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 sm:p-8 border-b border-slate-700 text-center">
+          <span class="inline-block bg-green-500/15 border border-green-500/40 text-green-400 font-mono text-xs font-bold px-3.5 py-1 rounded-full uppercase tracking-widest mb-3">
+            Shift Inspection Complete
+          </span>
+          <p class="text-xs sm:text-sm font-mono uppercase tracking-widest text-yellow-400 font-bold mb-1">
+            Awarded To: <span id="res-player-name" class="text-white">OSH Coordinator</span>
+          </p>
+          <h2 id="res-rank-title" class="text-3xl sm:text-4xl font-black text-white">MADANI Safety Champion</h2>
+          <p id="res-subtitle" class="text-sm sm:text-base text-slate-300 mt-1">
+            Outstanding OSH leadership! Your plant meets Malaysian PPE compliance standards.
+          </p>
+        </div>
+
+        <div class="p-6 sm:p-8 space-y-7">
+          <!-- KPI Stats -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 text-center">
+              <div class="text-xs font-mono uppercase text-slate-400">Total Safety Score</div>
+              <div id="res-score" class="text-3xl sm:text-4xl font-mono font-black text-yellow-400 mt-1">0</div>
+            </div>
+            <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 text-center">
+              <div class="text-xs font-mono uppercase text-slate-400">Overall Compliance</div>
+              <div id="res-compliance" class="text-3xl sm:text-4xl font-mono font-black text-green-400 mt-1">100%</div>
+            </div>
+            <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 text-center">
+              <div class="text-xs font-mono uppercase text-slate-400">Mistakes Made</div>
+              <div id="res-mistakes" class="text-3xl sm:text-4xl font-mono font-black text-orange-400 mt-1">0</div>
+            </div>
+          </div>
+
+          <!-- Achievement Badges -->
+          <div>
+            <h3 class="text-xs uppercase tracking-widest font-bold text-slate-400 mb-3">Earned Achievement Badges</h3>
+            <div id="res-badges-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <!-- 4 SVG Badges injected via JS -->
+            </div>
+          </div>
+
+          <!-- Key OSH Takeaways Box -->
+          <div class="bg-slate-800/60 border border-yellow-400/30 rounded-2xl p-5">
+            <h3 class="text-sm font-extrabold text-yellow-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+              </svg>
+              Key Malaysian OSH Takeaways (EVT648 / 671 / 678)
+            </h3>
+            <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-200">
+              <li class="flex items-start gap-2">
+                <span class="text-green-400 font-bold mt-0.5">✓</span>
+                <span><strong>OSHA 1994 (Act 514 &amp; Act A1648):</strong> Employers must provide suitable PPE free of charge; employees have a legal duty under Section 24 to wear and maintain it.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-green-400 font-bold mt-0.5">✓</span>
+                <span><strong>DOSH–SIRIM Certification:</strong> Regulated PPE (head, eye, hearing, respiratory, body, hand, foot) must carry valid SIRIM–DOSH approval labels.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-green-400 font-bold mt-0.5">✓</span>
+                <span><strong>Pre-Use Inspection:</strong> Always reject frayed harnesses, punctured chemical gloves, cracked helmets, or expired gear before entering a hazard zone.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-green-400 font-bold mt-0.5">✓</span>
+                <span><strong>Hierarchy of Controls:</strong> PPE is the <em>last line of defense</em>—use it alongside Elimination, Substitution, Engineering, and Administrative controls.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-1">
+            <button type="button" onclick="startGame()"
+              class="btn-industrial w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-yellow-400 to-orange-500 text-slate-950 font-black text-base shadow-lg">
+              Play Again
+            </button>
+            <button type="button" onclick="openGDDModal()"
+              class="btn-industrial w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm sm:text-base">
+              View / Print Game Design Document (GDD)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="text-center py-4 text-xs text-slate-500 border-t border-slate-800/80">
+    Gear Up, MADANI! • EVT648 / 671 / 678 Industrial Safety • Theme: "E-Gaming for Safer Industries: Interactive Learning for a MADANI Workforce"
+  </footer>
+
+  <!-- =========================================================
+       MODAL 1: INSTANT CONSEQUENCE ALERT (Wrong/Trap PPE)
+       ========================================================= -->
+  <div id="modal-consequence" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop bg-slate-900 border-2 border-red-500 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl shadow-red-900/40">
+      <div class="bg-red-600/20 border-b border-red-500/40 px-6 py-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-500 text-white flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="text-xs font-mono font-bold text-red-400 uppercase tracking-wider">PPE Compliance Violation (-50 PTS)</div>
+          <h3 id="cons-item-name" class="text-lg font-black text-white">Regular Sunglasses</h3>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="bg-red-950/40 border border-red-500/30 rounded-xl p-4">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-red-400 font-bold mb-1">Real-World Injury Risk</div>
+          <p id="cons-risk" class="text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-yellow-400 font-bold mb-1">Malaysian OSH Rule / Standard</div>
+          <p id="cons-rule" class="text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <button type="button" onclick="closeConsequenceModal()"
+          class="btn-industrial w-full py-3.5 rounded-xl bg-red-500 hover:bg-red-400 text-white font-extrabold text-sm sm:text-base">
+          Acknowledge &amp; Resume Inspection
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: LEVEL TRANSITION SUMMARY
+       ========================================================= -->
+  <div id="modal-transition" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop bg-slate-900 border-2 border-green-500/80 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-green-500/15 border-b border-green-500/30 px-6 py-5 text-center">
+        <div id="trans-badge" class="inline-block bg-green-500 text-slate-950 font-mono text-xs font-black px-3 py-1 rounded-full uppercase mb-2">
+          Zone Cleared!
+        </div>
+        <h3 id="trans-title" class="text-2xl font-black text-white">Welding Bay Secured</h3>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-3 text-center">
+          <div class="bg-slate-800 border border-slate-700 rounded-xl p-3">
+            <div class="text-[10px] font-mono uppercase text-slate-400">Zone Score</div>
+            <div id="trans-score" class="text-xl font-mono font-black text-yellow-400">+400</div>
+          </div>
+          <div class="bg-slate-800 border border-slate-700 rounded-xl p-3">
+            <div class="text-[10px] font-mono uppercase text-slate-400">Time Bonus</div>
+            <div id="trans-bonus" class="text-xl font-mono font-black text-green-400">+120</div>
+          </div>
+        </div>
+
+        <p id="trans-note" class="text-xs sm:text-sm text-slate-300 text-center leading-relaxed"></p>
+
+        <button type="button" id="btn-next-zone" onclick="proceedNextLevel()"
+          class="btn-industrial w-full py-3.5 rounded-xl bg-gradient-to-r from-yellow-400 to-orange-500 text-slate-950 font-black text-base">
+          Proceed to Next Zone →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: GAME DESIGN DOCUMENT (GDD) VIEWER & PRINTABLE
+       ========================================================= -->
+  <div id="modal-gdd" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="animate-pop bg-slate-900 border border-slate-700 rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- GDD Header -->
+      <div class="no-print bg-slate-800 px-6 py-4 border-b border-slate-700 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-yellow-400 font-bold">Assignment 2 Deliverable #2</span>
+          <h3 class="text-lg font-black text-white">Game Design Document (GDD) — Gear Up, MADANI!</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.print()"
+            class="btn-industrial px-4 py-2 rounded-xl bg-yellow-400 text-slate-950 font-bold text-xs sm:text-sm">
+            Print / Save PDF
+          </button>
+          <button type="button" onclick="closeGDDModal()"
+            class="btn-industrial px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs sm:text-sm">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- GDD Printable Content -->
+      <div id="gdd-printable" class="p-6 sm:p-8 overflow-y-auto space-y-6 text-sm text-slate-200 leading-relaxed">
+        <div class="border-b border-slate-700 pb-4">
+          <p class="text-xs font-mono text-yellow-400 uppercase">EVT648 / 671 / 678 — Occupational Safety &amp; Health: Industrial Safety</p>
+          <h1 class="text-2xl sm:text-3xl font-black text-white mt-1">Game Design Document: Gear Up, MADANI!</h1>
+          <p class="text-slate-400 mt-1">Theme: <em>"E-Gaming for Safer Industries: Interactive Learning for a MADANI Workforce"</em></p>
+        </div>
+
+        <div>
+          <h4 class="text-base font-extrabold text-yellow-400 mb-1">1. Game Title &amp; Description</h4>
+          <p><strong>Gear Up, MADANI!</strong> is a browser-based, scenario-driven interactive e-learning game designed to train students and industrial workers in <strong>Personal Protective Equipment (PPE) Compliance</strong> under Malaysian OSH standards. Players enter their own name to step into the role of a newly appointed OSH Coordinator (reflecting the Occupational Safety and Health (Amendment) Act 2022 / Act A1648), tasked with inspecting workers across four high-risk factory zones and conducting a final Emergency SIRIM–DOSH Compliance Audit.</p>
+        </div>
+
+        <div>
+          <h4 class="text-base font-extrabold text-yellow-400 mb-1">2. Learning Objectives</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Identify appropriate DOSH–SIRIM approved PPE across welding, chemical, high-noise (&gt;85 dB(A)), and working-at-height (&gt;2m) industrial environments.</li>
+            <li>Distinguish between certified industrial PPE and non-compliant personal or defective items (e.g., frayed harnesses, torn nitrile gloves, wireless earbuds).</li>
+            <li>Explain real-world injury consequences and legal duties under OSHA 1994 (Act 514) and the Hierarchy of Controls.</li>
+            <li>Improve hazard recognition speed and safety decision-making under realistic pre-shift time pressure.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-base font-extrabold text-yellow-400 mb-1">3. Target Audience</h4>
+          <p>Undergraduate OSH / Environmental Health &amp; Safety students (EVT648/671/678), technical/TVET trainees, newly appointed OSH Coordinators, and manufacturing floor operators in Malaysia.</p>
+        </div>
+
+        <div>
+          <h4 class="text-base font-extrabold text-yellow-400 mb-1">4. Gameplay Mechanics &amp; Gamification Elements</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Levels 1–4 (PPE Loadout &amp; Inspection):</strong> Players read the Zone Hazard Briefing, inspect 7 locker items (4 required + 3 traps/defective gear), and equip the worker avatar visually before the 45-second shift timer expires.</li>
+            <li><strong>Level 5 (Boss Level — Emergency SIRIM–DOSH Audit):</strong> Players audit 3 factory floor workers simultaneously within 60 seconds to flag 3 hidden PPE violations (expired/uncertified helmet, punctured gloves, Bluetooth earbuds).</li>
+            <li><strong>Scoring &amp; Compliance %:</strong> +100 pts per correct PPE (+150 pts in Boss Audit), -50 pts per violation, plus Time Bonus points.</li>
+            <li><strong>Instant Consequence Feedback:</strong> Selecting unsafe gear pauses the timer and displays an immediate alert explaining the specific injury risk and Malaysian OSH regulation.</li>
+            <li><strong>Achievement Badges:</strong> <em>PPE Rookie</em>, <em>Hazard Hunter</em>, <em>SIRIM Spotter</em>, and <em>MADANI Safety Champion</em> (≥85% compliance).</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-base font-extrabold text-yellow-400 mb-1">5. Industrial Safety Topics Covered</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>OSHA 1994 (Act 514) &amp; Amendment Act A1648:</strong> Employer duty to provide PPE (Sec. 15) and employee duty to wear/care for PPE (Sec. 24); OSH Coordinator role.</li>
+            <li><strong>DOSH–SIRIM PPE Approval:</strong> Verification of SIRIM–DOSH certification marks for head, eye, hearing, respiratory, hand, body, and foot protection.</li>
+            <li><strong>OSH (Noise Exposure) Regulations 2019:</strong> Mandatory NRR-rated hearing protection above 85 dB(A).</li>
+            <li><strong>Working at Height (&gt;2m):</strong> Full-body harness pre-use inspection (rejecting frayed webbing) and chin-strap helmets.</li>
+            <li><strong>Hierarchy of Controls:</strong> Reinforcing that PPE is the last line of defense after Elimination, Substitution, Engineering, and Administrative controls.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-base font-extrabold text-yellow-400 mb-1">6. Evidence of Educational Impact &amp; Classroom Implementation</h4>
+          <p>Active game-based learning with immediate corrective feedback improves knowledge retention compared to passive slide lectures. Lecturers can deploy <em>Gear Up, MADANI!</em> as a 10-minute interactive warm-up or post-lecture formative assessment: students play individually or in teams, compare Compliance % scores, and discuss the Instant Consequence alerts during debriefing.</p>
+        </div>
+
+        <div>
+          <h4 class="text-base font-extrabold text-yellow-400 mb-1">7. Screenshots / Mockups Tip for Submission</h4>
+          <p class="text-slate-400">Capture screenshots of: (1) Title Briefing Screen, (2) Level 1 Welding Bay with equipped Worker Avatar, (3) an Instant Consequence Alert pop-up, (4) Level 5 Emergency Audit, and (5) the Final Certificate &amp; Badges screen to attach to your Word/PDF GDD report.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       GAME ENGINE & LOGIC (Pure Vanilla JS + Web Audio API)
+       ========================================================= -->
+  <script>
+    /* ===========================================================
+       1. WEB AUDIO API SYNTHESIZER (Zero External Audio URLs)
+       =========================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function initCtx() {
+        if (!ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) ctx = new AudioContext();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
+        if (!enabled) return;
+        try {
+          initCtx();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+          gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + duration);
+        } catch (e) {
+          // Silently ignore audio errors in restricted environments
+        }
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle: () => {
+          enabled = !enabled;
+          return enabled;
+        },
+        correct: () => {
+          playTone(523.25, 0.12, 'triangle', 0.16, 0);     // C5
+          playTone(659.25, 0.14, 'triangle', 0.16, 0.08);  // E5
+          playTone(783.99, 0.22, 'triangle', 0.18, 0.16);  // G5
+        },
+        wrong: () => {
+          playTone(170, 0.22, 'sawtooth', 0.14, 0);
+          playTone(135, 0.30, 'square', 0.12, 0.12);
+        },
+        levelComplete: () => {
+          playTone(523.25, 0.12, 'triangle', 0.15, 0);
+          playTone(659.25, 0.12, 'triangle', 0.15, 0.10);
+          playTone(783.99, 0.12, 'triangle', 0.15, 0.20);
+          playTone(1046.5, 0.35, 'triangle', 0.20, 0.30);
+        },
+        tick: () => {
+          playTone(880, 0.04, 'sine', 0.05, 0);
+        }
+      };
+    })();
+
+    /* ===========================================================
+       2. INLINE SVG ICON LIBRARY FOR PPE ITEMS
+       =========================================================== */
+    function getPPEIconSVG(type) {
+      const icons = {
+        weldingHelmet: `<svg viewBox="0 0 64 64" class="w-10 h-10"><rect x="14" y="10" width="36" height="44" rx="12" fill="#334155" stroke="#facc15" stroke-width="2.5"/><rect x="20" y="22" width="24" height="12" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><path d="M24 44h16" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/></svg>`,
+        leatherGloves: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M20 52V28c0-3 4-3 4 0v8m0-12V16c0-3 5-3 5 0v14m0-16V13c0-3 5-3 5 0v17m0-14V16c0-3 5-3 5 0v18l4-5c2-2 5 0 3 4l-7 13v6H20z" fill="#b45309" stroke="#fde68a" stroke-width="2" stroke-linejoin="round"/></svg>`,
+        frApron: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M22 10h20v8l8 8v28H14V26l8-8v-8z" fill="#ea580c" stroke="#fed7aa" stroke-width="2.2"/><path d="M26 10v6h12v-6" fill="none" stroke="#facc15" stroke-width="2"/><path d="M24 34h16M24 42h16" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+        safetyBoots: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M18 14h16v22l14 4c4 1 6 4 6 8v4H14V14z" fill="#1e293b" stroke="#facc15" stroke-width="2.5" stroke-linejoin="round"/><path d="M40 40c5 1 9 4 10 8H38v-8z" fill="#94a3b8"/><line x1="14" y1="52" x2="54" y2="52" stroke="#facc15" stroke-width="4"/></svg>`,
+        sunglasses: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M10 26h44v4l-4 10H36l-4-8-4 8H14l-4-10v-4z" fill="#0f172a" stroke="#ef4444" stroke-width="2.2"/></svg>`,
+        cottonGloves: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M20 52V28c0-3 4-3 4 0v8m0-12V16c0-3 5-3 5 0v14m0-16V13c0-3 5-3 5 0v17m0-14V16c0-3 5-3 5 0v18l4-5c2-2 5 0 3 4l-7 13v6H20z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/></svg>`,
+        earbuds: `<svg viewBox="0 0 64 64" class="w-10 h-10"><circle cx="22" cy="24" r="7" fill="#e2e8f0" stroke="#ef4444" stroke-width="2"/><rect x="20" y="30" width="4" height="16" rx="2" fill="#e2e8f0"/><circle cx="42" cy="24" r="7" fill="#e2e8f0" stroke="#ef4444" stroke-width="2"/><rect x="40" y="30" width="4" height="16" rx="2" fill="#e2e8f0"/></svg>`,
+        chemGoggles: `<svg viewBox="0 0 64 64" class="w-10 h-10"><rect x="10" y="20" width="44" height="22" rx="8" fill="#0284c7" fill-opacity="0.35" stroke="#38bdf8" stroke-width="2.5"/><path d="M28 42l4-6 4 6" fill="#0f172a"/><circle cx="22" cy="31" r="4" fill="#bae6fd" opacity="0.6"/></svg>`,
+        nitrileGloves: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M20 52V28c0-3 4-3 4 0v8m0-12V16c0-3 5-3 5 0v14m0-16V13c0-3 5-3 5 0v17m0-14V16c0-3 5-3 5 0v18l4-5c2-2 5 0 3 4l-7 13v6H20z" fill="#06b6d4" stroke="#cffafe" stroke-width="2" stroke-linejoin="round"/></svg>`,
+        respirator: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M20 26c0-8 24-8 24 0v14c0 8-24 8-24 0V26z" fill="#475569" stroke="#facc15" stroke-width="2.2"/><circle cx="16" cy="36" r="7" fill="#f97316" stroke="#0f172a" stroke-width="2"/><circle cx="48" cy="36" r="7" fill="#f97316" stroke="#0f172a" stroke-width="2"/></svg>`,
+        chemApron: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M22 10h20v8l8 8v28H14V26l8-8v-8z" fill="#eab308" stroke="#fef08a" stroke-width="2.2"/><path d="M32 28l-6 10h12l-6-10z" fill="#0f172a"/></svg>`,
+        clothMask: `<svg viewBox="0 0 64 64" class="w-10 h-10"><rect x="16" y="22" width="32" height="20" rx="6" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/><path d="M16 26c-6 0-6 12 0 12M48 26c6 0 6 12 0 12" fill="none" stroke="#94a3b8" stroke-width="2"/></svg>`,
+        sandals: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M12 42h40c2 0 4 4 0 6H12c-3 0-3-6 0-6z" fill="#94a3b8"/><path d="M22 42c6-12 18-12 24 0" fill="none" stroke="#ef4444" stroke-width="3.5"/></svg>`,
+        earmuffs: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M16 36V28a16 16 0 0132 0v8" fill="none" stroke="#facc15" stroke-width="4"/><rect x="10" y="32" width="11" height="20" rx="5" fill="#f97316" stroke="#0f172a" stroke-width="2"/><rect x="43" y="32" width="11" height="20" rx="5" fill="#f97316" stroke="#0f172a" stroke-width="2"/></svg>`,
+        safetyGlasses: `<svg viewBox="0 0 64 64" class="w-10 h-10"><rect x="10" y="24" width="20" height="14" rx="4" fill="#38bdf8" fill-opacity="0.3" stroke="#e2e8f0" stroke-width="2.5"/><rect x="34" y="24" width="20" height="14" rx="4" fill="#38bdf8" fill-opacity="0.3" stroke="#e2e8f0" stroke-width="2.5"/><line x1="30" y1="30" x2="34" y2="30" stroke="#e2e8f0" stroke-width="2.5"/></svg>`,
+        hardHat: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M14 40c0-14 8-22 18-22s18 8 18 22H14z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/><rect x="28" y="16" width="8" height="12" rx="2" fill="#f97316"/><rect x="10" y="38" width="44" height="6" rx="3" fill="#eab308"/></svg>`,
+        chinHat: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M14 36c0-13 8-20 18-20s18 7 18 20H14z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/><rect x="10" y="34" width="44" height="6" rx="3" fill="#eab308"/><path d="M18 40q14 18 28 0" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/></svg>`,
+        readingGlasses: `<svg viewBox="0 0 64 64" class="w-10 h-10"><circle cx="21" cy="32" r="9" fill="none" stroke="#94a3b8" stroke-width="2.5"/><circle cx="43" cy="32" r="9" fill="none" stroke="#94a3b8" stroke-width="2.5"/><line x1="30" y1="32" x2="34" y2="32" stroke="#94a3b8" stroke-width="2.5"/></svg>`,
+        sneakers: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M14 36l8-10 12 8 16 4c4 1 4 8 0 10H14V36z" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/><line x1="14" y1="48" x2="52" y2="48" stroke="#f8fafc" stroke-width="3"/></svg>`,
+        harness: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M20 12l24 40M44 12L20 52" stroke="#facc15" stroke-width="5" stroke-linecap="round"/><rect x="18" y="28" width="28" height="6" rx="2" fill="#22c55e"/><circle cx="32" cy="31" r="4" fill="#0f172a"/></svg>`,
+        frayedHarness: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M20 12l24 40M44 12L20 52" stroke="#ef4444" stroke-width="5" stroke-dasharray="6 4" stroke-linecap="round"/><path d="M26 28l12 8M38 28l-12 8" stroke="#facc15" stroke-width="2.5"/></svg>`,
+        gripGloves: `<svg viewBox="0 0 64 64" class="w-10 h-10"><path d="M20 52V28c0-3 4-3 4 0v8m0-12V16c0-3 5-3 5 0v14m0-16V13c0-3 5-3 5 0v17m0-14V16c0-3 5-3 5 0v18l4-5c2-2 5 0 3 4l-7 13v6H20z" fill="#22c55e" stroke="#bbf7d0" stroke-width="2" stroke-linejoin="round"/></svg>`
+      };
+      return icons[type] || icons.hardHat;
+    }
+
+    /* ===========================================================
+       3. LEVELS DATA (ALIGNED WITH MALAYSIAN OSH STANDARDS)
+       =========================================================== */
+    const LEVELS = [
+      {
+        id: 1,
+        mode: 'loadout',
+        zone: 'Welding Bay',
+        timeLimit: 45,
+        hazards: ['Molten Sparks', 'UV / IR Arc Radiation', 'Welding Fumes', 'Hot Metal Surfaces'],
+        requiredSlots: ['head', 'hands', 'body', 'feet'],
+        items: [
+          {
+            id: 'l1_helmet', name: 'Auto-Darkening Welding Helmet', tag: 'SIRIM–DOSH', tagType: 'good',
+            icon: 'weldingHelmet', correct: true, slot: 'head',
+            tip: 'Auto-darkening welding helmets block intense UV/IR arc radiation and protect the face from sparks.'
+          },
+          {
+            id: 'l1_gloves', name: 'Leather Welding Gloves', tag: 'SIRIM–DOSH', tagType: 'good',
+            icon: 'leatherGloves', correct: true, slot: 'hands',
+            tip: 'Heavy-duty leather welding gloves insulate hands from radiant heat, sparks, and molten metal.'
+          },
+          {
+            id: 'l1_apron', name: 'Flame-Resistant Apron', tag: 'Heat-Rated', tagType: 'good',
+            icon: 'frApron', correct: true, slot: 'body',
+            tip: 'Flame-resistant (FR) aprons prevent sparks and slag from igniting work clothing.'
+          },
+          {
+            id: 'l1_boots', name: 'Steel-Toe Safety Boots', tag: 'SIRIM–DOSH', tagType: 'good',
+            icon: 'safetyBoots', correct: true, slot: 'feet',
+            tip: 'SIRIM–DOSH certified steel-toe boots guard feet against heavy metal plates and hot sparks.'
+          },
+          {
+            id: 'l1_trap1', name: 'Regular Sunglasses', tag: 'Personal Gear', tagType: 'warn',
+            icon: 'sunglasses', correct: false,
+            risk: 'Causes severe "Welder\'s Flash" (photokeratitis) and permanent retinal burns from UV/IR arc radiation.',
+            rule: 'OSHA 1994 & DOSH PPE Guidelines require certified welding shade filters (Shade 9–13), never personal sunglasses.'
+          },
+          {
+            id: 'l1_trap2', name: 'Cotton Gloves', tag: 'Unrated Fabric', tagType: 'warn',
+            icon: 'cottonGloves', correct: false,
+            risk: 'Flammable cotton catches fire instantly from welding sparks, causing severe hand burns.',
+            rule: 'Hot work operations require heat- and flame-resistant leather welding gauntlets.'
+          },
+          {
+            id: 'l1_trap3', name: 'Wireless Earbuds', tag: 'Personal Gear', tagType: 'warn',
+            icon: 'earbuds', correct: false,
+            risk: 'Provides zero protection against molten sparks entering the ear canal and distracts from alarms.',
+            rule: 'Personal audio devices are prohibited in active industrial zones under workplace OSH rules.'
+          }
+        ]
+      },
+      {
+        id: 2,
+        mode: 'loadout',
+        zone: 'Chemical Storage',
+        timeLimit: 45,
+        hazards: ['Corrosive Acid Splashes', 'Toxic Chemical Vapors', 'Skin Absorption Risk'],
+        requiredSlots: ['eyes', 'hands', 'head', 'body'],
+        items: [
+          {
+            id: 'l2_goggles', name: 'Chemical Splash Goggles', tag: 'SIRIM–DOSH', tagType: 'good',
+            icon: 'chemGoggles', correct: true, slot: 'eyes',
+            tip: 'Indirect-vent splash goggles seal around the eyes to block corrosive liquid splashes.'
+          },
+          {
+            id: 'l2_gloves', name: 'Nitrile / Neoprene Gloves', tag: 'Chemical-Rated', tagType: 'good',
+            icon: 'nitrileGloves', correct: true, slot: 'hands',
+            tip: 'Nitrile/neoprene resists chemical permeation and prevents corrosive skin burns.'
+          },
+          {
+            id: 'l2_resp', name: 'Half-Face Respirator', tag: 'DOSH-Approved', tagType: 'good',
+            icon: 'respirator', correct: true, slot: 'head',
+            tip: 'DOSH-approved chemical cartridge respirators filter toxic organic/acid vapors.'
+          },
+          {
+            id: 'l2_apron', name: 'Chemical-Resistant Apron', tag: 'Acid-Proof', tagType: 'good',
+            icon: 'chemApron', correct: true, slot: 'body',
+            tip: 'Impervious PVC/neoprene aprons shield the torso from accidental chemical spills.'
+          },
+          {
+            id: 'l2_trap1', name: 'Cotton Gloves', tag: 'Absorbent', tagType: 'warn',
+            icon: 'cottonGloves', correct: false,
+            risk: 'Cotton acts like a sponge—soaking up corrosive acids and holding them directly against the skin!',
+            rule: 'USECHH Regulations 2000 require chemical-impervious gloves matched to the Safety Data Sheet (SDS).'
+          },
+          {
+            id: 'l2_trap2', name: 'Cloth Face Mask', tag: 'Non-Industrial', tagType: 'warn',
+            icon: 'clothMask', correct: false,
+            risk: 'Provides ZERO filtration against toxic chemical vapors, leading to acute inhalation poisoning.',
+            rule: 'Only DOSH-approved respirators with correct chemical cartridges may be used for hazardous vapors.'
+          },
+          {
+            id: 'l2_trap3', name: 'Open-Toe Sandals', tag: 'Personal Gear', tagType: 'warn',
+            icon: 'sandals', correct: false,
+            risk: 'Exposes bare feet directly to spilled corrosive chemicals and severe chemical burns.',
+            rule: 'Closed, chemical-resistant safety footwear is mandatory in all chemical storage areas.'
+          }
+        ]
+      },
+      {
+        id: 3,
+        mode: 'loadout',
+        zone: 'High-Noise Press Area',
+        timeLimit: 45,
+        hazards: ['>85 dB(A) Machinery Noise', 'Flying Metal Debris', 'Heavy Overhead Loads'],
+        requiredSlots: ['hearing', 'eyes', 'feet', 'head'],
+        items: [
+          {
+            id: 'l3_earmuffs', name: 'NRR-Rated Earmuffs', tag: 'SIRIM–DOSH', tagType: 'good',
+            icon: 'earmuffs', correct: true, slot: 'hearing',
+            tip: 'NRR-rated earmuffs attenuate machinery noise below safe exposure limits to prevent NIHL.'
+          },
+          {
+            id: 'l3_glasses', name: 'Impact Safety Glasses', tag: 'ANSI / SIRIM', tagType: 'good',
+            icon: 'safetyGlasses', correct: true, slot: 'eyes',
+            tip: 'Polycarbonate impact-rated safety glasses with side shields stop high-velocity metal chips.'
+          },
+          {
+            id: 'l3_boots', name: 'Steel-Toe Safety Boots', tag: 'SIRIM–DOSH', tagType: 'good',
+            icon: 'safetyBoots', correct: true, slot: 'feet',
+            tip: 'Reinforced steel-toe boots protect against crushed toes from dropped press dies and heavy parts.'
+          },
+          {
+            id: 'l3_helmet', name: 'Industrial Safety Helmet', tag: 'SIRIM–DOSH', tagType: 'good',
+            icon: 'hardHat', correct: true, slot: 'head',
+            tip: 'SIRIM–DOSH certified safety helmets absorb impact from overhead cranes and falling parts.'
+          },
+          {
+            id: 'l3_trap1', name: 'Wireless Earbuds', tag: 'No NRR Rating', tagType: 'warn',
+            icon: 'earbuds', correct: false,
+            risk: 'No Noise Reduction Rating (NRR)—causes irreversible Noise-Induced Hearing Loss (NIHL).',
+            rule: 'OSH (Noise Exposure) Regulations 2019 mandate DOSH-approved hearing protectors when noise exceeds 85 dB(A).'
+          },
+          {
+            id: 'l3_trap2', name: 'Reading Glasses', tag: 'No Side Shields', tagType: 'warn',
+            icon: 'readingGlasses', correct: false,
+            risk: 'Ordinary lenses shatter on impact from flying metal debris, risking permanent blindness.',
+            rule: 'Industrial zones require impact-rated safety eyewear certified to SIRIM / ANSI Z87.1 standards.'
+          },
+          {
+            id: 'l3_trap3', name: 'Canvas Sneakers', tag: 'No Toe Cap', tagType: 'warn',
+            icon: 'sneakers', correct: false,
+            risk: 'Zero crush or puncture resistance—dropped heavy steel parts can cause severe foot fractures.',
+            rule: 'SIRIM–DOSH steel-toe safety boots are mandatory in heavy press and material-handling areas.'
+          }
+        ]
+      },
+      {
+        id: 4,
+        mode: 'loadout',
+        zone: 'Working at Height (>2m)',
+        timeLimit: 45,
+        hazards: ['Fall Hazard (>2 Meters)', 'Falling Hand Tools', 'Slippery Scaffolding'],
+        requiredSlots: ['body', 'head', 'feet', 'hands'],
+        items: [
+          {
+            id: 'l4_harness', name: 'Full-Body Harness + Lanyard', tag: 'Intact • SIRIM–DOSH', tagType: 'good',
+            icon: 'harness', correct: true, slot: 'body',
+            tip: 'An intact, SIRIM–DOSH certified full-body harness arrests falls safely above 2 meters.'
+          },
+          {
+            id: 'l4_helmet', name: 'Chin-Strap Safety Helmet', tag: 'SIRIM–DOSH', tagType: 'good',
+            icon: 'chinHat', correct: true, slot: 'head',
+            tip: 'A chin strap keeps the helmet secured during slips, high winds, or while looking down.'
+          },
+          {
+            id: 'l4_boots', name: 'Non-Slip Safety Boots', tag: 'SIRIM–DOSH', tagType: 'good',
+            icon: 'safetyBoots', correct: true, slot: 'feet',
+            tip: 'Slip-resistant soles provide firm traction on elevated metal scaffolding.'
+          },
+          {
+            id: 'l4_gloves', name: 'Cut-Resistant Grip Gloves', tag: 'EN388 / SIRIM', tagType: 'good',
+            icon: 'gripGloves', correct: true, slot: 'hands',
+            tip: 'High-grip gloves prevent tools from slipping and protect hands on sharp scaffold edges.'
+          },
+          {
+            id: 'l4_trap1', name: 'Frayed Safety Harness', tag: 'Frayed Strap — Reject!', tagType: 'danger',
+            icon: 'frayedHarness', correct: false,
+            risk: 'Damaged webbing can snap during a fall arrest, resulting in a fatal fall from height!',
+            rule: 'Pre-use PPE inspection requires immediately rejecting and tagging out any frayed or cut harness.'
+          },
+          {
+            id: 'l4_trap2', name: 'Loose Hard Hat', tag: 'No Chin Strap', tagType: 'warn',
+            icon: 'hardHat', correct: false,
+            risk: 'Falls off easily at height—leaving your head unprotected and becoming a falling object hazard below.',
+            rule: 'DOSH Guidelines for Working at Height require safety helmets fitted with a secure chin strap.'
+          },
+          {
+            id: 'l4_trap3', name: 'Regular Sneakers', tag: 'Smooth Sole', tagType: 'warn',
+            icon: 'sneakers', correct: false,
+            risk: 'High risk of slipping on wet or oily scaffolding planks at height.',
+            rule: 'Certified anti-slip safety boots with ankle support are required on elevated work platforms.'
+          }
+        ]
+      },
+      {
+        id: 5,
+        mode: 'boss',
+        zone: 'Emergency SIRIM–DOSH Audit',
+        timeLimit: 60,
+        workers: [
+          {
+            id: 'wA',
+            name: 'Worker A — Farid',
+            zone: 'Welding Bay',
+            color: 'orange',
+            items: [
+              { id: 'wA_1', label: 'Leather Welding Gloves (SIRIM–DOSH)', violation: false, reason: 'Compliant: Certified leather gloves protect hands from sparks and heat.' },
+              { id: 'wA_2', label: 'Expired Safety Helmet (No SIRIM–DOSH Label)', violation: true, reason: 'VIOLATION FLAGGED! Expired & uncertified helmets lose impact strength and violate DOSH–SIRIM approval rules.' },
+              { id: 'wA_3', label: 'Flame-Resistant Apron (Intact)', violation: false, reason: 'Compliant: Intact FR apron shields clothing from hot slag.' },
+              { id: 'wA_4', label: 'Steel-Toe Safety Boots (SIRIM–DOSH)', violation: false, reason: 'Compliant: Certified safety boots protect against heavy metal drops.' }
+            ]
+          },
+          {
+            id: 'wB',
+            name: 'Worker B — Mei Ling',
+            zone: 'Chemical Storage',
+            color: 'cyan',
+            items: [
+              { id: 'wB_1', label: 'Chemical Splash Goggles (SIRIM–DOSH)', violation: false, reason: 'Compliant: Properly sealed splash goggles guard eyes from acid.' },
+              { id: 'wB_2', label: 'Half-Face Respirator (DOSH-Approved)', violation: false, reason: 'Compliant: Approved respirator filters toxic chemical vapors.' },
+              { id: 'wB_3', label: 'Torn Nitrile Gloves (Punctured)', violation: true, reason: 'VIOLATION FLAGGED! Defective/punctured gloves allow corrosive chemicals to seep directly onto skin—must be replaced immediately!' },
+              { id: 'wB_4', label: 'Chemical-Resistant Apron (Intact)', violation: false, reason: 'Compliant: Impervious apron shields body from splashes.' }
+            ]
+          },
+          {
+            id: 'wC',
+            name: 'Worker C — Ravi',
+            zone: 'High-Noise Zone (>85 dB)',
+            color: 'yellow',
+            items: [
+              { id: 'wC_1', label: 'Industrial Safety Helmet (SIRIM–DOSH)', violation: false, reason: 'Compliant: Certified helmet protects against overhead hazards.' },
+              { id: 'wC_2', label: 'Impact Safety Glasses (ANSI / SIRIM)', violation: false, reason: 'Compliant: Side-shield safety glasses stop flying metal chips.' },
+              { id: 'wC_3', label: 'Steel-Toe Safety Boots (SIRIM–DOSH)', violation: false, reason: 'Compliant: Certified boots guard against heavy press parts.' },
+              { id: 'wC_4', label: 'Bluetooth Earbuds (No NRR Rating)', violation: true, reason: 'VIOLATION FLAGGED! Bluetooth earbuds are NOT hearing protection—OSH Noise Exposure Regs 2019 require NRR-rated earplugs/earmuffs above 85 dB(A).' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    /* ===========================================================
+       4. GAME STATE
+       =========================================================== */
+    const state = {
+      playerName: 'OSH Coordinator',
+      currentLevelIdx: 0,
+      score: 0,
+      levelScore: 0,
+      correctActions: 0,
+      mistakes: 0,
+      timeLeft: 45,
+      timerInterval: null,
+      paused: false,
+      equippedIds: new Set(),
+      equippedSlots: new Set(),
+      rejectedIds: new Set(),
+      flaggedWorkers: new Set(),
+      badges: {
+        rookie: false,
+        hunter: false,
+        spotter: false,
+        champion: false
+      }
+    };
+
+    /* ===========================================================
+       5. UTILITY & HUD FUNCTIONS
+       =========================================================== */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getCompliancePercent() {
+      const total = state.correctActions + state.mistakes;
+      if (total === 0) return 100;
+      return Math.round((state.correctActions / total) * 100);
+    }
+
+    function updatePlayerNamePreview() {
+      const inputEl = document.getElementById('player-name-input');
+      const rawName = inputEl ? inputEl.value.trim() : '';
+      const displayName = rawName || 'OSH Coordinator';
+      const briefNameEl = document.getElementById('briefing-player-name');
+      const briefTitleEl = document.getElementById('briefing-title-name');
+
+      if (briefNameEl) briefNameEl.textContent = displayName;
+      if (briefTitleEl) briefTitleEl.textContent = rawName ? `— ${rawName}` : '';
+    }
+
+    function updateHUD() {
+      const level = LEVELS[state.currentLevelIdx];
+      document.getElementById('hud-level').textContent = level.id;
+      document.getElementById('hud-zone').textContent = level.zone;
+      document.getElementById('hud-player-name').textContent = state.playerName;
+      document.getElementById('hud-score').textContent = state.score;
+
+      const comp = getCompliancePercent();
+      const compEl = document.getElementById('hud-compliance');
+      compEl.textContent = comp + '%';
+      compEl.className = `font-mono font-extrabold text-sm sm:text-base ${
+        comp >= 85 ? 'text-green-400' : comp >= 65 ? 'text-yellow-400' : 'text-red-400'
+      }`;
+
+      updateTimerUI();
+    }
+
+    function updateTimerUI() {
+      const level = LEVELS[state.currentLevelIdx];
+      const pct = Math.max(0, (state.timeLeft / level.timeLimit) * 100);
+      const timerText = document.getElementById('hud-timer-text');
+      const timerBar = document.getElementById('hud-timer-bar');
+
+      timerText.textContent = state.timeLeft + 's';
+      timerBar.style.width = pct + '%';
+
+      if (state.timeLeft <= 10) {
+        timerText.className = 'text-red-400 text-sm animate-pulse';
+        timerBar.className = 'h-full bg-red-500 transition-all duration-300 rounded-full';
+      } else if (state.timeLeft <= 20) {
+        timerText.className = 'text-yellow-400 text-sm';
+        timerBar.className = 'h-full bg-yellow-400 transition-all duration-300 rounded-full';
+      } else {
+        timerText.className = 'text-green-400 text-sm';
+        timerBar.className = 'h-full bg-green-500 transition-all duration-300 rounded-full';
+      }
+    }
+
+    function toggleSound() {
+      const isOn = SoundFX.toggle();
+      document.getElementById('sound-icon-on').classList.toggle('hidden', !isOn);
+      document.getElementById('sound-icon-off').classList.toggle('hidden', isOn);
+      const titleLabel = document.getElementById('title-sound-label');
+      if (titleLabel) {
+        titleLabel.textContent = isOn ? 'ON' : 'OFF';
+        titleLabel.className = isOn ? 'font-mono text-yellow-400' : 'font-mono text-slate-500';
+      }
+    }
+
+    function showScreen(screenId) {
+      ['screen-title', 'screen-loadout', 'screen-boss', 'screen-results'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+
+      const showHud = (screenId === 'screen-loadout' || screenId === 'screen-boss');
+      document.getElementById('game-hud').classList.toggle('hidden', !showHud);
+    }
+
+    /* ===========================================================
+       6. TIMER ENGINE
+       =========================================================== */
+    function startTimer() {
+      clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        if (state.paused) return;
+        state.timeLeft--;
+        updateTimerUI();
+
+        if (state.timeLeft > 0 && state.timeLeft <= 8) {
+          SoundFX.tick();
+        }
+
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerInterval);
+          handleLevelComplete(true); // Time expired
+        }
+      }, 1000);
+    }
+
+    /* ===========================================================
+       7. START GAME & LOAD LEVEL
+       =========================================================== */
+    function startGame() {
+      const inputEl = document.getElementById('player-name-input');
+      const enteredName = inputEl ? inputEl.value.trim() : '';
+      state.playerName = enteredName || 'OSH Coordinator';
+
+      try {
+        if (enteredName) {
+          localStorage.setItem('gearUpMadaniPlayerName', enteredName);
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+
+      state.currentLevelIdx = 0;
+      state.score = 0;
+      state.levelScore = 0;
+      state.correctActions = 0;
+      state.mistakes = 0;
+      state.paused = false;
+      state.badges = { rookie: false, hunter: false, spotter: false, champion: false };
+
+      loadLevel(0);
+    }
+
+    function loadLevel(idx) {
+      state.currentLevelIdx = idx;
+      const level = LEVELS[idx];
+      state.levelScore = 0;
+      state.timeLeft = level.timeLimit;
+      state.paused = false;
+      state.equippedIds.clear();
+      state.equippedSlots.clear();
+      state.rejectedIds.clear();
+      state.flaggedWorkers.clear();
+
+      updateHUD();
+
+      if (level.mode === 'loadout') {
+        renderLoadoutLevel(level);
+        showScreen('screen-loadout');
+      } else {
+        renderBossLevel(level);
+        showScreen('screen-boss');
+      }
+
+      startTimer();
+    }
+
+    /* ===========================================================
+       8. RENDER LEVELS 1–4 (PPE LOADOUT)
+       =========================================================== */
+    function renderLoadoutLevel(level) {
+      document.getElementById('brief-zone-title').textContent = level.zone;
+      document.getElementById('brief-counter').textContent = `0 / 4 Equipped`;
+
+      // Render hazards
+      const hazardsEl = document.getElementById('brief-hazards');
+      hazardsEl.innerHTML = level.hazards.map(h =>
+        `<span class="inline-flex items-center gap-1 bg-orange-500/15 border border-orange-500/35 text-orange-300 text-xs font-semibold px-2.5 py-1 rounded-lg">
+          <span>⚠</span> ${h}
+        </span>`
+      ).join('');
+
+      // Reset SVG worker PPE layers
+      ['head', 'eyes', 'hearing', 'hands', 'body', 'feet'].forEach(slot => {
+        document.getElementById(`svg-ppe-${slot}`).classList.add('hidden');
+      });
+
+      // Render 6 PPE Slots
+      renderSlotIndicators(level);
+
+      // Reset Feedback Bar
+      setFeedbackBar(
+        'neutral',
+        `Inspect the locker carefully! Equip all 4 required <strong class="text-yellow-400">DOSH–SIRIM approved</strong> PPE items for the ${level.zone}.`
+      );
+
+      // Render shuffled PPE Locker Grid
+      const gridEl = document.getElementById('ppe-locker-grid');
+      const shuffledItems = shuffleArray(level.items);
+
+      gridEl.innerHTML = shuffledItems.map(item => {
+        const tagColors = {
+          good: 'bg-slate-800 border-slate-600 text-slate-300',
+          warn: 'bg-slate-800 border-slate-600 text-slate-300',
+          danger: 'bg-red-950/60 border-red-500/50 text-red-300'
+        };
+        return `
+          <button type="button" id="card-${item.id}" onclick="handlePPEClick('${item.id}')"
+            class="btn-industrial text-left bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-yellow-400/70 rounded-2xl p-3.5 flex items-center gap-3.5 transition-all">
+            <div class="w-14 h-14 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">
+              ${getPPEIconSVG(item.icon)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-sm text-white leading-snug">${item.name}</div>
+              <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                <span class="inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border ${tagColors[item.tagType]}">
+                  TAG: ${item.tag}
+                </span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSlotIndicators(level) {
+      const slotLabels = [
+        { key: 'head', label: 'Head / Resp.' },
+        { key: 'eyes', label: 'Eyes / Face' },
+        { key: 'hearing', label: 'Hearing' },
+        { key: 'hands', label: 'Hands' },
+        { key: 'body', label: 'Body / Harness' },
+        { key: 'feet', label: 'Feet' }
+      ];
+
+      const container = document.getElementById('ppe-slot-list');
+      container.innerHTML = slotLabels.map(s => {
+        const isRequired = level.requiredSlots.includes(s.key);
+        const isEquipped = state.equippedSlots.has(s.key);
+
+        if (!isRequired) {
+          return `
+            <div class="flex items-center justify-between bg-slate-800/40 border border-slate-800 rounded-xl px-3 py-1.5 opacity-55">
+              <span class="text-xs font-medium text-slate-400">${s.label}</span>
+              <span class="text-[10px] font-mono text-slate-500">OPTIONAL</span>
+            </div>
+          `;
+        }
+
+        if (isEquipped) {
+          return `
+            <div class="flex items-center justify-between bg-green-500/15 border border-green-500/50 rounded-xl px-3 py-1.5 animate-glow-green">
+              <span class="text-xs font-bold text-green-300">${s.label}</span>
+              <span class="text-[10px] font-mono font-extrabold text-green-400">✓ EQUIPPED</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="flex items-center justify-between bg-slate-800/80 border border-yellow-400/35 rounded-xl px-3 py-1.5">
+            <span class="text-xs font-semibold text-slate-200">${s.label}</span>
+            <span class="text-[10px] font-mono font-bold text-yellow-400">REQUIRED</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setFeedbackBar(type, htmlMsg) {
+      const bar = document.getElementById('feedback-bar');
+      const icon = document.getElementById('feedback-icon');
+      const text = document.getElementById('feedback-text');
+      text.innerHTML = htmlMsg;
+
+      if (type === 'success') {
+        bar.className = 'bg-green-950/60 border border-green-500/60 rounded-2xl px-4 py-3.5 flex items-center gap-3 min-h-[60px] transition-colors';
+        icon.className = 'w-8 h-8 rounded-full bg-green-500/20 text-green-400 flex items-center justify-center shrink-0';
+        icon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>`;
+      } else if (type === 'error') {
+        bar.className = 'bg-red-950/60 border border-red-500/60 rounded-2xl px-4 py-3.5 flex items-center gap-3 min-h-[60px] transition-colors';
+        icon.className = 'w-8 h-8 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center shrink-0';
+        icon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+      } else {
+        bar.className = 'bg-slate-900/90 border border-slate-700 rounded-2xl px-4 py-3.5 flex items-center gap-3 min-h-[60px] transition-colors';
+        icon.className = 'w-8 h-8 rounded-full bg-yellow-400/20 text-yellow-400 flex items-center justify-center shrink-0';
+        icon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+      }
+    }
+
+    function handlePPEClick(itemId) {
+      if (state.paused) return;
+      const level = LEVELS[state.currentLevelIdx];
+      const item = level.items.find(i => i.id === itemId);
+      if (!item || state.equippedIds.has(itemId) || state.rejectedIds.has(itemId)) return;
+
+      const cardEl = document.getElementById(`card-${itemId}`);
+
+      if (item.correct) {
+        // Correct PPE Equipped
+        SoundFX.correct();
+        state.equippedIds.add(itemId);
+        state.equippedSlots.add(item.slot);
+        state.score += 100;
+        state.levelScore += 100;
+        state.correctActions++;
+
+        // Update card styling
+        cardEl.disabled = true;
+        cardEl.className = 'text-left bg-green-950/50 border-2 border-green-500 rounded-2xl p-3.5 flex items-center gap-3.5 opacity-95 cursor-default animate-glow-green';
+        cardEl.innerHTML += `<span class="ml-auto bg-green-500 text-slate-950 text-xs font-black px-2.5 py-1 rounded-lg shrink-0">✓ ON</span>`;
+
+        // Show PPE layer on Worker SVG
+        const svgLayer = document.getElementById(`svg-ppe-${item.slot}`);
+        if (svgLayer) svgLayer.classList.remove('hidden');
+
+        // Update counters & HUD
+        document.getElementById('brief-counter').textContent = `${state.equippedIds.size} / 4 Equipped`;
+        renderSlotIndicators(level);
+        updateHUD();
+        setFeedbackBar('success', `<strong class="text-green-400">+100 PTS • OSH Tip:</strong> ${item.tip}`);
+
+        // Check if all 4 required items are equipped
+        if (state.equippedIds.size === 4) {
+          clearInterval(state.timerInterval);
+          setTimeout(() => handleLevelComplete(false), 650);
+        }
+      } else {
+        // Trap / Wrong PPE Selected
+        SoundFX.wrong();
+        state.rejectedIds.add(itemId);
+        state.score = Math.max(0, state.score - 50);
+        state.levelScore -= 50;
+        state.mistakes++;
+
+        cardEl.disabled = true;
+        cardEl.className = 'text-left bg-red-950/40 border-2 border-red-500/80 rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 cursor-not-allowed animate-shake';
+        cardEl.innerHTML += `<span class="ml-auto bg-red-500 text-white text-[10px] font-black px-2 py-1 rounded-lg shrink-0">REJECTED</span>`;
+
+        updateHUD();
+        setFeedbackBar('error', `<strong class="text-red-400">-50 PTS • Unsafe Gear!</strong> ${item.name} is non-compliant for the ${level.zone}.`);
+
+        // Open Instant Consequence Alert Modal (pauses timer)
+        openConsequenceModal(item.name, item.risk, item.rule);
+      }
+    }
+
+    function openConsequenceModal(name, risk, rule) {
+      state.paused = true;
+      document.getElementById('cons-item-name').textContent = name;
+      document.getElementById('cons-risk').textContent = risk;
+      document.getElementById('cons-rule').textContent = rule;
+      document.getElementById('modal-consequence').classList.remove('hidden');
+    }
+
+    function closeConsequenceModal() {
+      document.getElementById('modal-consequence').classList.add('hidden');
+      state.paused = false;
+    }
+
+    /* ===========================================================
+       9. RENDER LEVEL 5 — BOSS EMERGENCY SIRIM-DOSH AUDIT
+       =========================================================== */
+    function renderBossLevel(level) {
+      document.getElementById('boss-counter').textContent = '0 / 3';
+      document.getElementById('boss-feedback-text').innerHTML =
+        'Audit in progress! Carefully inspect every worker\'s gear for missing SIRIM–DOSH labels, physical damage, or wrong ratings.';
+      document.getElementById('boss-feedback-bar').className =
+        'bg-slate-900/90 border border-slate-700 rounded-2xl px-4 py-3.5 flex items-center gap-3 min-h-[58px]';
+
+      const grid = document.getElementById('boss-workers-grid');
+      grid.innerHTML = level.workers.map(w => `
+        <div id="worker-card-${w.id}" class="bg-slate-900/90 border border-slate-700 rounded-2xl p-5 flex flex-col justify-between shadow-lg transition-all">
+          <div>
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-600 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 48 48" class="w-9 h-9">
+                    <circle cx="24" cy="18" r="9" fill="#f1c27d"/>
+                    <path d="M13 16c0-7 5-11 11-11s11 4 11 11H13z" fill="#facc15"/>
+                    <path d="M10 42c0-8 6-13 14-13s14 5 14 13" fill="#2563eb"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-white text-base leading-tight">${w.name}</h3>
+                  <span class="text-xs font-mono text-orange-400 font-semibold">${w.zone}</span>
+                </div>
+              </div>
+              <span id="worker-status-${w.id}" class="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-300">
+                AUDITING
+              </span>
+            </div>
+
+            <div class="space-y-2.5">
+              ${w.items.map(it => `
+                <button type="button" id="boss-btn-${it.id}" onclick="handleBossClick('${w.id}', '${it.id}')"
+                  class="btn-industrial w-full text-left bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-yellow-400/70 rounded-xl px-3.5 py-3 text-xs sm:text-sm font-semibold text-slate-200 flex items-center justify-between gap-2">
+                  <span>${it.label}</span>
+                  <span class="text-[10px] font-mono text-slate-400 shrink-0">FLAG</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function handleBossClick(workerId, itemId) {
+      if (state.paused || state.flaggedWorkers.has(workerId)) return;
+      const level = LEVELS[state.currentLevelIdx];
+      const worker = level.workers.find(w => w.id === workerId);
+      const item = worker.items.find(i => i.id === itemId);
+      const btn = document.getElementById(`boss-btn-${itemId}`);
+      const fbBar = document.getElementById('boss-feedback-bar');
+      const fbText = document.getElementById('boss-feedback-text');
+
+      if (item.violation) {
+        SoundFX.correct();
+        state.flaggedWorkers.add(workerId);
+        state.score += 150;
+        state.levelScore += 150;
+        state.correctActions++;
+
+        // Highlight worker card as cleared
+        const card = document.getElementById(`worker-card-${workerId}`);
+        card.className = 'bg-green-950/25 border-2 border-green-500/80 rounded-2xl p-5 flex flex-col justify-between shadow-lg animate-glow-green';
+        const statusEl = document.getElementById(`worker-status-${workerId}`);
+        statusEl.textContent = '✓ FLAGGED';
+        statusEl.className = 'text-[10px] font-mono font-black px-2.5 py-1 rounded-full bg-green-500 text-slate-950';
+
+        btn.className = 'w-full text-left bg-green-500/20 border-2 border-green-400 rounded-xl px-3.5 py-3 text-xs sm:text-sm font-bold text-green-300 flex items-center justify-between gap-2';
+        btn.innerHTML = `<span>${item.label}</span><span class="text-[10px] font-mono font-black text-green-400 shrink-0">✓ CAUGHT</span>`;
+
+        // Disable all buttons on this worker
+        worker.items.forEach(i => {
+          const b = document.getElementById(`boss-btn-${i.id}`);
+          if (b) b.disabled = true;
+        });
+
+        document.getElementById('boss-counter').textContent = `${state.flaggedWorkers.size} / 3`;
+        fbBar.className = 'bg-green-950/60 border border-green-500/60 rounded-2xl px-4 py-3.5 flex items-center gap-3 min-h-[58px]';
+        fbText.innerHTML = `<strong class="text-green-400">+150 PTS •</strong> ${item.reason}`;
+        updateHUD();
+
+        if (state.flaggedWorkers.size === 3) {
+          clearInterval(state.timerInterval);
+          setTimeout(() => handleLevelComplete(false), 750);
+        }
+      } else {
+        SoundFX.wrong();
+        state.score = Math.max(0, state.score - 50);
+        state.levelScore -= 50;
+        state.mistakes++;
+
+        btn.disabled = true;
+        btn.className = 'w-full text-left bg-red-950/40 border border-red-500/60 rounded-xl px-3.5 py-3 text-xs sm:text-sm font-medium text-slate-400 flex items-center justify-between gap-2 animate-shake';
+        btn.innerHTML = `<span>${item.label}</span><span class="text-[10px] font-mono text-red-400 shrink-0">COMPLIANT</span>`;
+
+        fbBar.className = 'bg-red-950/60 border border-red-500/60 rounded-2xl px-4 py-3.5 flex items-center gap-3 min-h-[58px]';
+        fbText.innerHTML = `<strong class="text-red-400">-50 PTS • False Alarm:</strong> ${item.reason}`;
+        updateHUD();
+      }
+    }
+
+    /* ===========================================================
+       10. LEVEL COMPLETE & FINAL RESULTS
+       =========================================================== */
+    function handleLevelComplete(timedOut) {
+      const level = LEVELS[state.currentLevelIdx];
+      const timeBonus = timedOut ? 0 : state.timeLeft * 5;
+      state.score += timeBonus;
+
+      // Unlock progression badges
+      if (!timedOut && level.id === 1) state.badges.rookie = true;
+      if (!timedOut && level.id === 4) state.badges.hunter = true;
+      if (!timedOut && level.id === 5) state.badges.spotter = true;
+
+      updateHUD();
+
+      if (!timedOut) {
+        SoundFX.levelComplete();
+      } else {
+        SoundFX.wrong();
+      }
+
+      const isLast = state.currentLevelIdx === LEVELS.length - 1;
+      document.getElementById('trans-badge').textContent = timedOut ? 'Shift Timer Expired' : `Level ${level.id} Cleared!`;
+      document.getElementById('trans-badge').className = timedOut
+        ? 'inline-block bg-orange-500 text-slate-950 font-mono text-xs font-black px-3 py-1 rounded-full uppercase mb-2'
+        : 'inline-block bg-green-500 text-slate-950 font-mono text-xs font-black px-3 py-1 rounded-full uppercase mb-2';
+
+      document.getElementById('trans-title').textContent = timedOut
+        ? `${level.zone} — Time Up!`
+        : `${level.zone} Secured`;
+
+      document.getElementById('trans-score').textContent = (state.levelScore >= 0 ? '+' : '') + state.levelScore;
+      document.getElementById('trans-bonus').textContent = '+' + timeBonus;
+      document.getElementById('trans-note').textContent = timedOut
+        ? `The shift timer ran out before all items were verified, ${state.playerName}. Review the OSH rules and stay sharp in the next zone!`
+        : (isLast
+            ? `All 3 non-compliant PPE violations flagged, ${state.playerName}! Your Emergency SIRIM–DOSH Audit is complete.`
+            : `Great inspection, ${state.playerName}! All workers in this zone are properly equipped with certified PPE.`);
+
+      document.getElementById('btn-next-zone').textContent = isLast
+        ? 'View Final Compliance Report →'
+        : `Proceed to Level ${level.id + 1} →`;
+
+      document.getElementById('modal-transition').classList.remove('hidden');
+    }
+
+    function proceedNextLevel() {
+      document.getElementById('modal-transition').classList.add('hidden');
+      if (state.currentLevelIdx < LEVELS.length - 1) {
+        loadLevel(state.currentLevelIdx + 1);
+      } else {
+        showResultsScreen();
+      }
+    }
+
+    function showResultsScreen() {
+      clearInterval(state.timerInterval);
+      const comp = getCompliancePercent();
+      if (comp >= 85) state.badges.champion = true;
+
+      // Rank Title
+      let rank = 'Safety Trainee';
+      let sub = `Good effort, ${state.playerName}! Review the DOSH–SIRIM PPE rules and replay to achieve 85%+ compliance.`;
+      if (comp >= 85) {
+        rank = 'MADANI Safety Champion';
+        sub = `Outstanding OSH leadership, ${state.playerName}! Your plant upholds the highest Malaysian PPE compliance standards.`;
+      } else if (comp >= 70) {
+        rank = 'Certified OSH Coordinator';
+        sub = `Solid shift inspection, ${state.playerName}! Just a few minor slips—keep checking those SIRIM–DOSH labels.`;
+      }
+
+      document.getElementById('res-player-name').textContent = state.playerName;
+      document.getElementById('res-rank-title').textContent = rank;
+      document.getElementById('res-subtitle').textContent = sub;
+      document.getElementById('res-score').textContent = state.score;
+      document.getElementById('res-compliance').textContent = comp + '%';
+      document.getElementById('res-mistakes').textContent = state.mistakes;
+
+      // Render 4 Achievement Badges
+      const badgeDefs = [
+        {
+          unlocked: state.badges.rookie,
+          title: 'PPE Rookie',
+          desc: 'Cleared Level 1 Welding Bay',
+          color: '#38bdf8'
+        },
+        {
+          unlocked: state.badges.hunter,
+          title: 'Hazard Hunter',
+          desc: 'Completed Zones 1–4',
+          color: '#f97316'
+        },
+        {
+          unlocked: state.badges.spotter,
+          title: 'SIRIM Spotter',
+          desc: 'Cleared Level 5 Emergency Audit',
+          color: '#22c55e'
+        },
+        {
+          unlocked: state.badges.champion,
+          title: 'MADANI Safety Champion',
+          desc: 'Achieved ≥85% Compliance',
+          color: '#facc15'
+        }
+      ];
+
+      document.getElementById('res-badges-grid').innerHTML = badgeDefs.map(b => `
+        <div class="rounded-2xl p-4 text-center border transition-all ${
+          b.unlocked
+            ? 'bg-slate-800/90 border-yellow-400/50 shadow-lg'
+            : 'bg-slate-900/60 border-slate-800 opacity-45 grayscale'
+        }">
+          <div class="w-14 h-14 mx-auto mb-2.5 flex items-center justify-center">
+            <svg viewBox="0 0 64 64" class="w-14 h-14">
+              <polygon points="32,4 40,20 58,22 45,35 48,54 32,45 16,54 19,35 6,22 24,20"
+                fill="${b.unlocked ? b.color : '#334155'}" fill-opacity="0.22"
+                stroke="${b.unlocked ? b.color : '#475569'}" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M24 33l6 6 12-12" fill="none" stroke="${b.unlocked ? b.color : '#64748b'}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="font-extrabold text-xs sm:text-sm ${b.unlocked ? 'text-white' : 'text-slate-400'}">${b.title}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${b.desc}</div>
+          <div class="mt-2 inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+            b.unlocked ? 'bg-green-500/20 text-green-400' : 'bg-slate-800 text-slate-500'
+          }">
+            ${b.unlocked ? 'UNLOCKED' : 'LOCKED'}
+          </div>
+        </div>
+      `).join('');
+
+      showScreen('screen-results');
+      SoundFX.levelComplete();
+    }
+
+    /* ===========================================================
+       11. GAME DESIGN DOCUMENT (GDD) MODAL CONTROLS
+       =========================================================== */
+    function openGDDModal() {
+      document.getElementById('modal-gdd').classList.remove('hidden');
+    }
+
+    function closeGDDModal() {
+      document.getElementById('modal-gdd').classList.add('hidden');
+    }
+
+    /* ===========================================================
+       12. INITIALIZATION ON WINDOW LOAD
+       =========================================================== */
+    window.onload = function () {
+      try {
+        const savedName = localStorage.getItem('gearUpMadaniPlayerName');
+        if (savedName) {
+          const inputEl = document.getElementById('player-name-input');
+          if (inputEl) inputEl.value = savedName;
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+      updatePlayerNamePreview();
+      showScreen('screen-title');
+    };
+  </script>
+</body>
+</html>
